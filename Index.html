@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>მთლიანი საზღვაო ნავიგაციის ტესტი — 1–90 ბილეთები</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Georgian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Georgian:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans Georgian', 'Inter', sans-serif;
+            background-color: #071120;
+            color: #f8fafc;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.28s ease-out forwards;
+        }
+        .option-btn {
+            transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .option-btn:not(:disabled):hover {
+            transform: translateX(4px);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #071120;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-[#050c17] via-[#071120] to-[#050c17] text-slate-100 antialiased selection:bg-sky-500 selection:text-white">
+
+    <!-- Sticky Top Header & Live Scoreboard -->
+    <header class="sticky top-0 z-50 bg-[#071120]/95 backdrop-blur-md border-b border-slate-800 shadow-2xl">
+        <div class="max-w-4xl mx-auto px-4 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="12" cy="5" r="3"/>
+                            <line x1="12" y1="22" x2="12" y2="8"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12H2a10 10 0 0 0 20 0h-3"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-sm sm:text-base font-bold text-white leading-tight">მთლიანი საზღვაო ნავიგაციის ტესტი</h1>
+                        <p class="text-xs text-slate-400">ბაზა: <span id="bank-size">90</span> ბილეთი (#1–#90) • ბილეთში: <span id="session-size">30</span> კითხვა (თითო 0.5 ქულა)</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="retry-wrong-btn" onclick="retryWrongAnswers()" class="hidden px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                        <span>შეცდომების გამეორება (<span id="wrong-btn-count">0</span>)</span>
+                    </button>
+
+                    <button onclick="startNewQuiz()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-400/40 text-white text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5 shadow-lg shadow-sky-600/25 active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                        <span>გადატვირთვა / ახალი 30 კითხვა</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Live Score & Stats -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-3 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-xs sm:text-sm">
+                        ქულა: <span id="score-points" class="text-white">0.0</span> / <span id="max-points">15.0</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#16a34a]/20 border border-[#16a34a]/40 text-emerald-400 font-bold">
+                        სწორი: <span id="correct-count">0</span>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-[#dc2626]/20 border border-[#dc2626]/40 text-rose-400 font-bold">
+                        არასწორი: <span id="wrong-count">0</span>
+                    </span>
+                </div>
+                <span class="text-slate-300 font-semibold" id="progress-label">ნაპასუხებია: 0 / 30 (0%)</span>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="mt-2 w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+                <div id="progress-bar" class="bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-400 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Quiz Area -->
+    <main class="max-w-4xl mx-auto px-4 py-6 sm:py-8 space-y-6">
+
+        <!-- Retry Mode Banner -->
+        <div id="retry-mode-banner" class="hidden rounded-2xl bg-amber-500/15 border border-amber-400/30 p-4 flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+            <div class="flex items-center gap-2.5 text-amber-300 text-sm font-medium">
+                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>შეცდომებზე მუშაობის რეჟიმი — ნაჩვენებია მხოლოდ შეცდომით ნაპასუხები ბილეთები</span>
+            </div>
+            <button onclick="startNewQuiz()" class="text-xs font-bold text-amber-200 underline hover:text-white">
+                ახალი 30 კითხვის დაწყება
+            </button>
+        </div>
+
+        <!-- Questions Container -->
+        <div id="quiz-container" class="space-y-5"></div>
+
+        <!-- Completion Summary Card -->
+        <div id="summary-card" class="hidden rounded-2xl bg-slate-900 border border-slate-700 p-6 sm:p-8 text-center shadow-2xl animate-fade-in">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-[#16a34a]/20 border border-[#16a34a]/40 flex items-center justify-center text-emerald-400">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-bold text-white mb-2">ტესტი დასრულებულია!</h2>
+            <p class="text-slate-300 text-base sm:text-lg mb-2">
+                დაგროვებული ქულა: <span id="final-points" class="text-emerald-400 font-bold text-3xl">0.0</span> / <span id="final-max-points" class="font-bold text-xl">15.0</span>
+            </p>
+            <p class="text-slate-400 text-sm sm:text-base mb-6">
+                სწორი პასუხები: <span id="final-correct" class="text-white font-bold">0</span> / <span id="final-total" class="font-bold">30</span>
+                (<span id="final-percent" class="text-sky-400 font-bold">0%</span>)
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-3">
+                <button id="summary-retry-btn" onclick="retryWrongAnswers()" class="hidden px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm sm:text-base transition-all shadow-lg inline-flex items-center gap-2">
+                    შეცდომების გამეორება
+                </button>
+                <button onclick="startNewQuiz()" class="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm sm:text-base transition-all shadow-lg shadow-sky-600/25 inline-flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    გადატვირთვა / ახალი 30 კითხვა
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-4xl mx-auto px-4 py-8 text-center text-xs text-slate-500 border-t border-slate-800/60 mt-10">
+        საზღვაო ნავიგაციის სრული საგამოცდო ბაზა — ბილეთები #1–#90 (IALA ბუები, ICS დროშები, მორზე, თეორია და გემის კონსტრუქცია)
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. EXACT SVG GRAPHICS FOR BUOYS (#1-#26), FLAGS (#45-#64), MORSE (#65-#66)
+        // =========================================================================
+
+        function wrapSeaScene(innerSvg) {
+            return `
+            <svg viewBox="0 0 220 145" class="w-56 sm:w-64 h-auto rounded-xl border border-slate-700 shadow-lg bg-slate-800 mx-auto">
+                <defs>
+                    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#c9d6e3"/>
+                        <stop offset="100%" stop-color="#e5ecf2"/>
+                    </linearGradient>
+                    <linearGradient id="seaGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#2c5378"/>
+                        <stop offset="100%" stop-color="#19344f"/>
+                    </linearGradient>
+                </defs>
+                <!-- Sky -->
+                <rect x="0" y="0" width="220" height="84" fill="url(#skyGrad)"/>
+                <!-- Horizon line -->
+                <line x1="0" y1="84" x2="220" y2="84" stroke="#6483a1" stroke-width="1"/>
+                <!-- Sea -->
+                <rect x="0" y="84" width="220" height="61" fill="url(#seaGrad)"/>
+                <!-- Subtle water ripples -->
+                <path d="M12 96 Q35 94 58 96 T104 96 M120 105 Q150 103 180 105 M25 118 Q60 116 95 118 M115 129 Q155 127 195 129" stroke="#47729c" stroke-width="1.2" fill="none" opacity="0.65"/>
+                ${innerSvg}
+            </svg>`;
+        }
+
+        function drawShipBow(yOffset = 0) {
+            return `
+            <g transform="translate(0, ${yOffset})">
+                <!-- Ship bow deck -->
+                <path d="M52 145 L72 103 Q110 88 148 103 L168 145 Z" fill="#6b7280" stroke="#1f2937" stroke-width="1.8"/>
+                <path d="M62 145 L78 107 Q110 94 142 107 L158 145 Z" fill="#7c8591"/>
+                <!-- Centerline -->
+                <line x1="110" y1="95" x2="110" y2="145" stroke="#374151" stroke-width="1.4" stroke-dasharray="4,3"/>
+                <!-- Bollards / Fairleads -->
+                <rect x="82" y="114" width="13" height="7" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="1.2"/>
+                <rect x="125" y="114" width="13" height="7" rx="2" fill="#4b5563" stroke="#1f2937" stroke-width="1.2"/>
+            </g>`;
+        }
+
+        /**
+         * Renders small cardinal spar buoy for ship-bow views (#11-#16, #23-#25)
+         * dir: 'N' | 'S' | 'E' | 'W'
+         */
+        function drawCardinalMini(cx, baseY, scale, dir) {
+            let bodySvg = "";
+            let topmarkSvg = "";
+
+            if (dir === "N") {
+                // Black top, Yellow bottom; Two cones pointing UP
+                bodySvg = `
+                    <polygon points="-7,0 -5,-16 5,-16 7,0" fill="#eab308" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-5,-16 -3.5,-32 3.5,-32 5,-16" fill="#18181b" stroke="#111827" stroke-width="1.2"/>
+                `;
+                topmarkSvg = `
+                    <polygon points="0,-42 -4.5,-35 4.5,-35" fill="#111827"/>
+                    <polygon points="0,-50 -4.5,-43 4.5,-43" fill="#111827"/>
+                `;
+            } else if (dir === "S") {
+                // Yellow top, Black bottom; Two cones pointing DOWN
+                bodySvg = `
+                    <polygon points="-7,0 -5,-16 5,-16 7,0" fill="#18181b" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-5,-16 -3.5,-32 3.5,-32 5,-16" fill="#eab308" stroke="#111827" stroke-width="1.2"/>
+                `;
+                topmarkSvg = `
+                    <polygon points="0,-35 -4.5,-42 4.5,-42" fill="#111827"/>
+                    <polygon points="0,-43 -4.5,-50 4.5,-50" fill="#111827"/>
+                `;
+            } else if (dir === "E") {
+                // Black - Yellow - Black; Two cones base-to-base (diamond)
+                bodySvg = `
+                    <polygon points="-7,0 -5.5,-11 5.5,-11 7,0" fill="#18181b" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-5.5,-11 -4.5,-21 4.5,-21 5.5,-11" fill="#eab308" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-4.5,-21 -3.5,-32 3.5,-32 4.5,-21" fill="#18181b" stroke="#111827" stroke-width="1.2"/>
+                `;
+                topmarkSvg = `
+                    <polygon points="0,-35 -4.5,-42 4.5,-42" fill="#111827"/>
+                    <polygon points="0,-50 -4.5,-43 4.5,-43" fill="#111827"/>
+                `;
+            } else if (dir === "W") {
+                // Yellow - Black - Yellow; Two cones point-to-point (hourglass)
+                bodySvg = `
+                    <polygon points="-7,0 -5.5,-11 5.5,-11 7,0" fill="#eab308" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-5.5,-11 -4.5,-21 4.5,-21 5.5,-11" fill="#18181b" stroke="#111827" stroke-width="1.2"/>
+                    <polygon points="-4.5,-21 -3.5,-32 3.5,-32 4.5,-21" fill="#eab308" stroke="#111827" stroke-width="1.2"/>
+                `;
+                topmarkSvg = `
+                    <polygon points="0,-42 -4.5,-35 4.5,-35" fill="#111827"/>
+                    <polygon points="0,-43 -4.5,-50 4.5,-50" fill="#111827"/>
+                `;
+            }
+
+            return `
+            <g transform="translate(${cx}, ${baseY}) scale(${scale})">
+                <ellipse cx="0" cy="1" rx="12" ry="2.8" fill="#cbd5e1" opacity="0.65"/>
+                ${bodySvg}
+                <line x1="0" y1="-32" x2="0" y2="-50" stroke="#111827" stroke-width="1.4"/>
+                ${topmarkSvg}
+            </g>`;
+        }
+
+        function getBuoySVG(buoyType) {
+            switch (buoyType) {
+                // #1 and #22: Emergency Wreck Buoy — Blue & Yellow vertical stripes, yellow upright cross
+                case "wreck_pillar":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96)">
+                            <ellipse cx="0" cy="2" rx="24" ry="4.5" fill="#cbd5e1" opacity="0.65"/>
+                            <!-- Pillar base + tower with vertical blue/yellow stripes -->
+                            <path d="M-14 0 L-10 -12 L-7 -52 L7 -52 L10 -12 L14 0 Z" fill="#1d4ed8" stroke="#1e293b" stroke-width="1.5"/>
+                            <path d="M-6 0 L-4 -12 L-2.5 -52 L2.5 -52 L4 -12 L6 0 Z" fill="#facc15"/>
+                            <path d="M-11 0 L-8 -12 L-6 -52 L-4 -52 L-5.5 -12 L-8 0 Z" fill="#facc15"/>
+                            <path d="M8 0 L5.5 -12 L4 -52 L6 -52 L8 -12 L11 0 Z" fill="#facc15"/>
+                            <path d="M-14 0 L-10 -12 L-7 -52 L7 -52 L10 -12 L14 0 Z" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                            <!-- Yellow Cross Topmark -->
+                            <rect x="-2.2" y="-72" width="4.4" height="20" fill="#facc15" stroke="#1e293b" stroke-width="1"/>
+                            <rect x="-10" y="-65" width="20" height="4.4" fill="#facc15" stroke="#1e293b" stroke-width="1"/>
+                        </g>
+                    `);
+
+                // #2: Green Conical Buoy (slightly tilted right, matching ticket #2)
+                case "green_conical":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(12)">
+                            <ellipse cx="0" cy="2" rx="26" ry="5" fill="#cbd5e1" opacity="0.6"/>
+                            <path d="M-20 0 L-16 -12 L-9 -38 L9 -38 L16 -12 L20 0 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.6"/>
+                            <!-- Light/top band -->
+                            <rect x="-8.5" y="-44" width="17" height="6" rx="1" fill="#86efac" stroke="#14532d" stroke-width="1.4"/>
+                            <line x1="-15" y1="-13" x2="15" y2="-13" stroke="#14532d" stroke-width="1.2" opacity="0.5"/>
+                        </g>
+                    `);
+
+                // #3: Red Can/Rounded Buoy with yellow/greenish upper band (matching ticket #3)
+                case "red_can_3":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(10)">
+                            <ellipse cx="0" cy="2" rx="26" ry="5" fill="#cbd5e1" opacity="0.6"/>
+                            <path d="M-21 0 C-21 -24 -13 -42 0 -42 C13 -42 21 -24 21 0 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                            <path d="M-15 -24 Q0 -21 15 -24 L12 -32 Q0 -29 -12 -32 Z" fill="#bef264" stroke="#7f1d1d" stroke-width="1"/>
+                        </g>
+                    `);
+
+                // #4: Red Conical Buoy with Red Cone Topmark (matching ticket #4)
+                case "red_conical_topmark":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(11)">
+                            <ellipse cx="0" cy="2" rx="25" ry="4.5" fill="#cbd5e1" opacity="0.6"/>
+                            <path d="M-19 0 L-15 -14 L-8 -42 L8 -42 L15 -14 L19 0 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                            <line x1="0" y1="-42" x2="0" y2="-52" stroke="#7f1d1d" stroke-width="2"/>
+                            <polygon points="0,-66 -11,-50 11,-50" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
+                        </g>
+                    `);
+
+                // #5: Green Can Buoy with white/light band (matching ticket #5)
+                case "green_can_5":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(12)">
+                            <ellipse cx="0" cy="2" rx="25" ry="4.5" fill="#cbd5e1" opacity="0.6"/>
+                            <path d="M-19 0 L-15 -14 L-9 -44 L9 -44 L15 -14 L19 0 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.6"/>
+                            <rect x="-10" y="-36" width="20" height="6" fill="#dcfce7" stroke="#14532d" stroke-width="1.2"/>
+                        </g>
+                    `);
+
+                // #6, #21, #26: Isolated Danger Pillar Buoy (Black-Red-Black + 2 Black Spheres)
+                case "isolated_danger":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(12)">
+                            <ellipse cx="0" cy="2" rx="23" ry="4.5" fill="#cbd5e1" opacity="0.6"/>
+                            <!-- Bottom Black -->
+                            <polygon points="-13,0 -10,-16 10,-16 13,0" fill="#18181b" stroke="#09090b" stroke-width="1.4"/>
+                            <!-- Middle Red -->
+                            <polygon points="-10,-16 -8,-32 8,-32 10,-16" fill="#dc2626" stroke="#09090b" stroke-width="1.4"/>
+                            <!-- Top Black -->
+                            <polygon points="-8,-32 -6,-48 6,-48 8,-32" fill="#18181b" stroke="#09090b" stroke-width="1.4"/>
+                            <!-- Topmark: 2 Black Spheres -->
+                            <line x1="0" y1="-48" x2="0" y2="-74" stroke="#18181b" stroke-width="2"/>
+                            <circle cx="0" cy="-56" r="5" fill="#18181b"/>
+                            <circle cx="0" cy="-69" r="5" fill="#18181b"/>
+                        </g>
+                    `);
+
+                // #7: Red Can Buoy with light band (IALA-A Port Hand, matching ticket #7)
+                case "red_can_7":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(12)">
+                            <ellipse cx="0" cy="2" rx="25" ry="4.5" fill="#cbd5e1" opacity="0.6"/>
+                            <path d="M-19 0 L-15 -14 L-9 -44 L9 -44 L15 -14 L19 0 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.6"/>
+                            <rect x="-10" y="-36" width="20" height="6" fill="#fee2e2" stroke="#7f1d1d" stroke-width="1.2"/>
+                        </g>
+                    `);
+
+                // #8 and #20: Preferred Channel to Port (Green Pillar/Can with Red Horizontal Band + Green Cone Topmark)
+                case "preferred_channel_port":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(10)">
+                            <ellipse cx="0" cy="2" rx="24" ry="4.5" fill="#cbd5e1" opacity="0.6"/>
+                            <!-- Bottom Green -->
+                            <path d="M-18 0 L-14 -14 L-10 -22 L10 -22 L14 -14 L18 0 Z" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>
+                            <!-- Middle Red Band -->
+                            <polygon points="-10,-22 -8,-35 8,-35 10,-22" fill="#dc2626" stroke="#14532d" stroke-width="1.5"/>
+                            <!-- Top Green -->
+                            <polygon points="-8,-35 -6.5,-47 6.5,-47 8,-35" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>
+                            <!-- Green Cone Topmark -->
+                            <line x1="0" y1="-47" x2="0" y2="-54" stroke="#14532d" stroke-width="2"/>
+                            <polygon points="0,-68 -10,-52 10,-52" fill="#16a34a" stroke="#14532d" stroke-width="1.4"/>
+                        </g>
+                    `);
+
+                // #9 and #19: Safe Water Pillar Buoy (Red & White vertical stripes + Red Sphere Topmark)
+                case "safe_water_pillar":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(11)">
+                            <ellipse cx="0" cy="2" rx="25" ry="4.5" fill="#cbd5e1" opacity="0.65"/>
+                            <path d="M-18 0 L-13 -14 L-7 -50 L7 -50 L13 -14 L18 0 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+                            <!-- Red vertical stripes -->
+                            <path d="M-14 0 L-10 -14 L-5.5 -50 L-2.5 -50 L-5 -14 L-7 0 Z" fill="#dc2626"/>
+                            <path d="M7 0 L5 -14 L2.5 -50 L5.5 -50 L10 -14 L14 0 Z" fill="#dc2626"/>
+                            <path d="M-18 0 L-13 -14 L-7 -50 L7 -50 L13 -14 L18 0 Z" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+                            <!-- Red Sphere Topmark -->
+                            <line x1="0" y1="-50" x2="0" y2="-58" stroke="#1e293b" stroke-width="2"/>
+                            <circle cx="0" cy="-63" r="6.5" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.4"/>
+                        </g>
+                    `);
+
+                // #10: Safe Water Spherical Buoy (Red & White vertical stripes dome)
+                case "safe_water_sphere":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 94)">
+                            <ellipse cx="0" cy="2" rx="27" ry="5" fill="#cbd5e1" opacity="0.65"/>
+                            <clipPath id="sphereClip10">
+                                <path d="M-22 0 A 22 22 0 0 1 22 0 Z"/>
+                            </clipPath>
+                            <g clip-path="url(#sphereClip10)">
+                                <rect x="-24" y="-24" width="48" height="26" fill="#ffffff"/>
+                                <path d="M-22 0 C-22 -14 -16 -22 -12 -22 L-8 -22 C-11 -14 -12 -6 -12 0 Z" fill="#dc2626"/>
+                                <rect x="-3" y="-23" width="6" height="24" fill="#dc2626"/>
+                                <path d="M12 0 C12 -6 11 -14 8 -22 L12 -22 C16 -22 22 -14 22 0 Z" fill="#dc2626"/>
+                            </g>
+                            <path d="M-22 0 A 22 22 0 0 1 22 0 Z" fill="none" stroke="#1e293b" stroke-width="1.6"/>
+                        </g>
+                    `);
+
+                // #11: Ship heading North; West cardinal on left, East cardinal on right
+                case "ship_north_west_east":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(44, 92, 0.92, "W")}
+                        ${drawCardinalMini(176, 92, 0.92, "E")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #12: Ship heading East; North cardinal on left, South cardinal on right
+                case "ship_east_north_south":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(44, 92, 0.92, "N")}
+                        ${drawCardinalMini(176, 92, 0.92, "S")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #13 and #25: Ship bow facing West Cardinal Buoy
+                case "ship_west":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(110, 89, 0.95, "W")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #14: Ship bow facing South Cardinal Buoy
+                case "ship_south":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(110, 89, 0.95, "S")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #15: Ship bow facing North Cardinal Buoy
+                case "ship_north":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(110, 89, 0.95, "N")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #16 and #24: Ship bow facing East Cardinal Buoy
+                case "ship_east":
+                    return wrapSeaScene(`
+                        ${drawCardinalMini(110, 89, 0.95, "E")}
+                        ${drawShipBow(0)}
+                    `);
+
+                // #17: Special Mark — Yellow Conical Buoy (tilted)
+                case "special_yellow_cone":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 96) rotate(12)">
+                            <ellipse cx="0" cy="2" rx="26" ry="5" fill="#cbd5e1" opacity="0.65"/>
+                            <path d="M-21 0 C-21 -22 -11 -42 0 -44 C11 -42 21 -22 21 0 Z" fill="#facc15" stroke="#854d0e" stroke-width="1.6"/>
+                        </g>
+                    `);
+
+                // #18: ODAS / Ocean Data Automatic System — Yellow Spherical Buoy
+                case "special_yellow_sphere":
+                    return wrapSeaScene(`
+                        <g transform="translate(110, 94)">
+                            <ellipse cx="0" cy="2" rx="27" ry="5" fill="#cbd5e1" opacity="0.65"/>
+                            <path d="M-22 0 A 22 22 0 0 1 22 0 Z" fill="#facc15" stroke="#854d0e" stroke-width="1.6"/>
+                        </g>
+                    `);
+
+                // #23: Extensive Navigational Danger — 2 stacked panels (West+East top, North+South bottom)
+                case "extensive_danger_2panel":
+                    return `
+                    <div class="flex flex-col gap-1.5 items-center">
+                        <svg viewBox="0 0 220 96" class="w-56 sm:w-64 h-auto rounded-t-xl border border-slate-700 shadow bg-slate-800">
+                            <rect x="0" y="0" width="220" height="52" fill="#d5e0eb"/>
+                            <line x1="0" y1="52" x2="220" y2="52" stroke="#6483a1" stroke-width="1"/>
+                            <rect x="0" y="52" width="220" height="44" fill="#23486b"/>
+                            ${drawCardinalMini(44, 58, 0.72, "W")}
+                            ${drawCardinalMini(176, 58, 0.72, "E")}
+                            <g transform="translate(0, -45)">
+                                <path d="M58 141 L76 105 Q110 92 144 105 L162 141 Z" fill="#6b7280" stroke="#1f2937" stroke-width="1.6"/>
+                                <line x1="110" y1="98" x2="110" y2="141" stroke="#374151" stroke-width="1.2" stroke-dasharray="3,3"/>
+                            </g>
+                        </svg>
+                        <svg viewBox="0 0 220 96" class="w-56 sm:w-64 h-auto rounded-b-xl border border-slate-700 shadow bg-slate-800">
+                            <rect x="0" y="0" width="220" height="52" fill="#d5e0eb"/>
+                            <line x1="0" y1="52" x2="220" y2="52" stroke="#6483a1" stroke-width="1"/>
+                            <rect x="0" y="52" width="220" height="44" fill="#23486b"/>
+                            ${drawCardinalMini(44, 58, 0.72, "N")}
+                            ${drawCardinalMini(176, 58, 0.72, "S")}
+                            <g transform="translate(0, -45)">
+                                <path d="M58 141 L76 105 Q110 92 144 105 L162 141 Z" fill="#6b7280" stroke="#1f2937" stroke-width="1.6"/>
+                                <line x1="110" y1="98" x2="110" y2="141" stroke="#374151" stroke-width="1.2" stroke-dasharray="3,3"/>
+                            </g>
+                        </svg>
+                    </div>`;
+            }
+            return "";
+        }
+
+        /**
+         * Renders accurate ICS Signal Flag SVG for #45-#64
+         */
+        function getFlagSVG(code) {
+            const flagMap = {
+                BRAVO: `
+                    <polygon points="8,8 132,8 104,45 132,82 8,82" fill="#dc2626" stroke="#1e293b" stroke-width="2"/>`,
+                GOLF: `
+                    <rect x="8" y="8" width="124" height="74" fill="#facc15"/>
+                    <rect x="28.6" y="8" width="20.6" height="74" fill="#1d4ed8"/>
+                    <rect x="70" y="8" width="20.6" height="74" fill="#1d4ed8"/>
+                    <rect x="111.3" y="8" width="20.7" height="74" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                HOTEL: `
+                    <rect x="8" y="8" width="62" height="74" fill="#ffffff"/>
+                    <rect x="70" y="8" width="62" height="74" fill="#dc2626"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                OSCAR: `
+                    <polygon points="8,8 132,8 132,82" fill="#dc2626"/>
+                    <polygon points="8,8 8,82 132,82" fill="#facc15"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                ALFA: `
+                    <polygon points="8,8 70,8 70,82 8,82" fill="#ffffff"/>
+                    <polygon points="70,8 132,8 106,45 132,82 70,82" fill="#1d4ed8"/>
+                    <polygon points="8,8 132,8 106,45 132,82 8,82" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                ECHO: `
+                    <rect x="8" y="8" width="124" height="37" fill="#1d4ed8"/>
+                    <rect x="8" y="45" width="124" height="37" fill="#dc2626"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                JULIET: `
+                    <rect x="8" y="8" width="124" height="24.6" fill="#1d4ed8"/>
+                    <rect x="8" y="32.6" width="124" height="24.8" fill="#ffffff"/>
+                    <rect x="8" y="57.4" width="124" height="24.6" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                MIKE: `
+                    <rect x="8" y="8" width="124" height="74" fill="#1d4ed8"/>
+                    <line x1="8" y1="8" x2="132" y2="82" stroke="#ffffff" stroke-width="14"/>
+                    <line x1="132" y1="8" x2="8" y2="82" stroke="#ffffff" stroke-width="14"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                LIMA: `
+                    <rect x="8" y="8" width="62" height="37" fill="#facc15"/>
+                    <rect x="70" y="8" width="62" height="37" fill="#111827"/>
+                    <rect x="8" y="45" width="62" height="37" fill="#111827"/>
+                    <rect x="70" y="45" width="62" height="37" fill="#facc15"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                KILO: `
+                    <rect x="8" y="8" width="62" height="74" fill="#facc15"/>
+                    <rect x="70" y="8" width="62" height="74" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                ZULU: `
+                    <polygon points="8,8 132,8 70,45" fill="#facc15"/>
+                    <polygon points="132,8 132,82 70,45" fill="#1d4ed8"/>
+                    <polygon points="132,82 8,82 70,45" fill="#dc2626"/>
+                    <polygon points="8,82 8,8 70,45" fill="#111827"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                WHISKEY: `
+                    <rect x="8" y="8" width="124" height="74" fill="#1d4ed8"/>
+                    <rect x="26" y="20" width="88" height="50" fill="#ffffff"/>
+                    <rect x="46" y="32" width="48" height="26" fill="#dc2626"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                SIERRA: `
+                    <rect x="8" y="8" width="124" height="74" fill="#ffffff"/>
+                    <rect x="42" y="28" width="56" height="34" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                YANKEE: `
+                    <rect x="8" y="8" width="124" height="74" fill="#facc15"/>
+                    <g stroke="#dc2626" stroke-width="11">
+                        <line x1="14" y1="8" x2="8" y2="14"/>
+                        <line x1="42" y1="8" x2="8" y2="42"/>
+                        <line x1="70" y1="8" x2="8" y2="70"/>
+                        <line x1="98" y1="8" x2="24" y2="82"/>
+                        <line x1="126" y1="8" x2="52" y2="82"/>
+                        <line x1="132" y1="30" x2="80" y2="82"/>
+                        <line x1="132" y1="58" x2="108" y2="82"/>
+                    </g>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                UNIFORM: `
+                    <rect x="8" y="8" width="62" height="37" fill="#dc2626"/>
+                    <rect x="70" y="8" width="62" height="37" fill="#ffffff"/>
+                    <rect x="8" y="45" width="62" height="37" fill="#ffffff"/>
+                    <rect x="70" y="45" width="62" height="37" fill="#dc2626"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                DELTA: `
+                    <rect x="8" y="8" width="124" height="18" fill="#facc15"/>
+                    <rect x="8" y="26" width="124" height="38" fill="#1d4ed8"/>
+                    <rect x="8" y="64" width="124" height="18" fill="#facc15"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                FOXTROT: `
+                    <rect x="8" y="8" width="124" height="74" fill="#ffffff"/>
+                    <polygon points="70,12 126,45 70,78 14,45" fill="#dc2626"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                CHARLIE: `
+                    <rect x="8" y="8" width="124" height="14.8" fill="#1d4ed8"/>
+                    <rect x="8" y="22.8" width="124" height="14.8" fill="#ffffff"/>
+                    <rect x="8" y="37.6" width="124" height="14.8" fill="#dc2626"/>
+                    <rect x="8" y="52.4" width="124" height="14.8" fill="#ffffff"/>
+                    <rect x="8" y="67.2" width="124" height="14.8" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`,
+                NOVEMBER: `
+                    <rect x="8" y="8" width="31" height="18.5" fill="#1d4ed8"/><rect x="39" y="8" width="31" height="18.5" fill="#ffffff"/><rect x="70" y="8" width="31" height="18.5" fill="#1d4ed8"/><rect x="101" y="8" width="31" height="18.5" fill="#ffffff"/>
+                    <rect x="8" y="26.5" width="31" height="18.5" fill="#ffffff"/><rect x="39" y="26.5" width="31" height="18.5" fill="#1d4ed8"/><rect x="70" y="26.5" width="31" height="18.5" fill="#ffffff"/><rect x="101" y="26.5" width="31" height="18.5" fill="#1d4ed8"/>
+                    <rect x="8" y="45" width="31" height="18.5" fill="#1d4ed8"/><rect x="39" y="45" width="31" height="18.5" fill="#ffffff"/><rect x="70" y="45" width="31" height="18.5" fill="#1d4ed8"/><rect x="101" y="45" width="31" height="18.5" fill="#ffffff"/>
+                    <rect x="8" y="63.5" width="31" height="18.5" fill="#ffffff"/><rect x="39" y="63.5" width="31" height="18.5" fill="#1d4ed8"/><rect x="70" y="63.5" width="31" height="18.5" fill="#ffffff"/><rect x="101" y="63.5" width="31" height="18.5" fill="#1d4ed8"/>
+                    <rect x="8" y="8" width="124" height="74" fill="none" stroke="#1e293b" stroke-width="2"/>`
+            };
+
+            return `
+            <div class="inline-flex flex-col items-center bg-slate-800/90 border border-slate-700 rounded-xl p-2.5 shadow-md">
+                <svg viewBox="0 0 140 90" class="w-36 sm:w-40 h-auto rounded">
+                    ${flagMap[code] || ""}
+                </svg>
+                <span class="mt-1.5 text-[11px] font-bold tracking-wider text-sky-300 uppercase">${code}</span>
+            </div>`;
+        }
+
+        function getMorseSVG(pattern) {
+            if (pattern === "dash3") {
+                return `
+                <div class="inline-flex items-center gap-3 bg-slate-100 border border-slate-400 rounded-xl px-5 py-3.5 shadow">
+                    <span class="w-10 h-3.5 rounded-full bg-slate-900 inline-block"></span>
+                    <span class="w-10 h-3.5 rounded-full bg-slate-900 inline-block"></span>
+                    <span class="w-10 h-3.5 rounded-full bg-slate-900 inline-block"></span>
+                </div>`;
+            }
+            if (pattern === "dot3") {
+                return `
+                <div class="inline-flex items-center gap-3 bg-slate-100 border border-slate-400 rounded-xl px-5 py-3.5 shadow">
+                    <span class="w-4 h-4 rounded-full bg-slate-900 inline-block"></span>
+                    <span class="w-4 h-4 rounded-full bg-slate-900 inline-block"></span>
+                    <span class="w-4 h-4 rounded-full bg-slate-900 inline-block"></span>
+                </div>`;
+            }
+            return "";
+        }
+
+        // =========================================================================
+        // 2. COMPLETE 90-TICKET EXAM DATABASE (#1 to #90 — 100% EXACT ANSWERS)
+        // =========================================================================
+        const fullExamBank = [
+            // --- #1 - #26: სანავიგაციო ბუები და შუქები ---
+            {
+                id: 1,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "wreck_pillar",
+                correct: "ახალი ჩაძირული საფრთხის ბუი (New danger mark)",
+                options: [
+                    "ახალი ჩაძირული საფრთხის ბუი (New danger mark)",
+                    "ძირითადი ფარვატერის მარჯვენა მხარე (IALA B region)",
+                    "უმოკლესი, უსაფრთხო გასასვლელი",
+                    "აღმოსავლეთ კარდინალური ნიშანი"
+                ]
+            },
+            {
+                id: 2,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "green_conical",
+                correct: "ძირითადი ფარვატერის მარჯვენა მხარე (IALA B region)",
+                options: [
+                    "ძირითადი ფარვატერის მარჯვენა მხარე (IALA B region)",
+                    "ძირითადი ფარვატერის მარცხენა მხარე (IALA B region)",
+                    "განცალკევებული საფრთხე",
+                    "ჩრდილოეთ კარდინალური ნიშანი"
+                ]
+            },
+            {
+                id: 3,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "red_can_3",
+                correct: "ძირითადი ფარვატერის მარცხენა მხარე (IALA B region)",
+                options: [
+                    "ძირითადი ფარვატერის მარცხენა მხარე (IALA B region)",
+                    "ძირითადი ფარვატერის მარჯვენა მხარე (IALA B region)",
+                    "ახალი ჩაძირული საფრთხის ბუი",
+                    "სამხრეთ კარდინალური ნიშანი"
+                ]
+            },
+            {
+                id: 4,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე და როგორია მის მიერ გამოცემული შუქის მახასიათებლები?",
+                buoy: "red_conical_topmark",
+                correct: "მარჯვენა ლატერალური ნიშანი B region — წითელი ნებისმიერი რიტმით გარდა ჯგუფური გაელვებისა (2+1)",
+                options: [
+                    "მარჯვენა ლატერალური ნიშანი B region — წითელი ნებისმიერი რიტმით გარდა ჯგუფური გაელვებისა (2+1)",
+                    "მარცხენა ლატერალური ნიშანი B region — მწვანე Flash (2+1)",
+                    "განცალკევებული საფრთხე — თეთრი შუქი Fl(2)",
+                    "უსაფრთხო გასასვლელი — თეთრი იზოფაზური"
+                ]
+            },
+            {
+                id: 5,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე და როგორია მის მიერ გამოცემული შუქის მახასიათებლები?",
+                buoy: "green_can_5",
+                correct: "მარცხენა ლატერალური ნიშანი B region — შუქი მწვანე/წითელი რიტმით ნებისმიერი გარდა ჯგუფური გაელვებისა Flash (2+1)",
+                options: [
+                    "მარცხენა ლატერალური ნიშანი B region — შუქი მწვანე/წითელი რიტმით ნებისმიერი გარდა ჯგუფური გაელვებისა Flash (2+1)",
+                    "მარჯვენა ლატერალური ნიშანი A region — წითელი იზოფაზური",
+                    "დასავლეთ კარდინალური ნიშანი — 9 გაქრობა თეთრი შუქი",
+                    "სპეციალური ნიშანი — მონაცვლეობით ყვითელი და ლურჯი"
+                ]
+            },
+            {
+                id: 6,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის საფრთხეები აღინიშნება სურათზე გამოსახული ნავიგაციური ნიშნით?",
+                buoy: "isolated_danger",
+                correct: "მცირე ზომის განცალკევებული ნავიგაციური საფრთხე (200 მ მინიმუმ უნდა მოვშორდეთ)",
+                options: [
+                    "მცირე ზომის განცალკევებული ნავიგაციური საფრთხე (200 მ მინიმუმ უნდა მოვშორდეთ)",
+                    "ვრცელი ნავიგაციური საფრთხე",
+                    "უმოკლესი, უსაფრთხო გასასვლელი",
+                    "წყალქვეშა მწვანე / ოკეანის მონაცემთა მომპოვებელი ბუი"
+                ]
+            },
+            {
+                id: 7,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები (IALA-A რეგიონი):",
+                buoy: "red_can_7",
+                correct: "შუქი წითელი — ნებისმიერი გარდა ჯგუფურისა",
+                options: [
+                    "შუქი წითელი — ნებისმიერი გარდა ჯგუფურისა",
+                    "მწვანე Flash (2+1)",
+                    "თეთრი შუქი ჯგუფური განათება Fl(2)",
+                    "ყვითელი მკრთომალე რიტმი ნებისმიერი"
+                ]
+            },
+            {
+                id: 8,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები (IALA-A რეგიონი):",
+                buoy: "preferred_channel_port",
+                correct: "მწვანე Flash (2+1)",
+                options: [
+                    "მწვანე Flash (2+1)",
+                    "შუქი წითელი — ნებისმიერი გარდა ჯგუფურისა",
+                    "თეთრი მკრთომალე light flash 10 second",
+                    "მონაცვლეობით ყვითელი და ლურჯი"
+                ]
+            },
+            {
+                id: 9,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "safe_water_pillar",
+                correct: "თეთრი ფარვატერის ფუძის აღმნიშვნელი — შუქის მახასიათებელი იზოფაზური",
+                options: [
+                    "თეთრი ფარვატერის ფუძის აღმნიშვნელი — შუქის მახასიათებელი იზოფაზური",
+                    "წითელი შუქი ნებისმიერი რიტმით",
+                    "მწვანე Flash (2+1)",
+                    "3 გაქრობა ხშირი ან ძალიან ხშირი თეთრი ფერი"
+                ]
+            },
+            {
+                id: 10,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "safe_water_sphere",
+                correct: "თეთრი მკრთომალე light flash 10 second",
+                options: [
+                    "თეთრი მკრთომალე light flash 10 second",
+                    "მონაცვლეობით ყვითელი და ლურჯი",
+                    "მწვანე Flash (2+1)",
+                    "9 გაქრობა ხშირი ან ძალიან ხშირი თეთრი შუქი"
+                ]
+            },
+            {
+                id: 11,
+                cat: "კარდინალური ნიშნები",
+                q: "გემი მიემართება კურსით ჩრდილოეთისკენ. როგორ უნდა მოიქცეს გემი ამ შემთხვევაში?",
+                buoy: "ship_north_west_east",
+                correct: "შემოუაროს ნებისმიერი მხრიდან",
+                options: [
+                    "შემოუაროს ნებისმიერი მხრიდან",
+                    "შემოუაროს მხოლოდ მარცხენა მხრიდან",
+                    "შემოუაროს მხოლოდ მარჯვენა მხრიდან",
+                    "გაჩერდეს და დაუშვას ღუზა"
+                ]
+            },
+            {
+                id: 12,
+                cat: "კარდინალური ნიშნები",
+                q: "გემი მიემართება კურსით აღმოსავლეთისკენ. როგორ უნდა მოიქცეს გემი ამ შემთხვევაში?",
+                buoy: "ship_east_north_south",
+                correct: "შემოუაროს ნებისმიერი მხრიდან",
+                options: [
+                    "შემოუაროს ნებისმიერი მხრიდან",
+                    "შემოუაროს მხოლოდ ჩრდილოეთიდან",
+                    "შემოუაროს მხოლოდ სამხრეთიდან",
+                    "გაიაროს ორ ბუის შორის"
+                ]
+            },
+            {
+                id: 13,
+                cat: "კარდინალური ნიშნები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "ship_west",
+                correct: "დასავლეთი",
+                options: ["დასავლეთი", "აღმოსავლეთი", "ჩრდილოეთი", "სამხრეთი"]
+            },
+            {
+                id: 14,
+                cat: "კარდინალური ნიშნები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "ship_south",
+                correct: "სამხრეთი",
+                options: ["სამხრეთი", "ჩრდილოეთი", "დასავლეთი", "აღმოსავლეთი"]
+            },
+            {
+                id: 15,
+                cat: "კარდინალური ნიშნები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "ship_north",
+                correct: "ჩრდილოეთი",
+                options: ["ჩრდილოეთი", "სამხრეთი", "აღმოსავლეთი", "დასავლეთი"]
+            },
+            {
+                id: 16,
+                cat: "კარდინალური ნიშნები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "ship_east",
+                correct: "აღმოსავლეთი",
+                options: ["აღმოსავლეთი", "დასავლეთი", "ჩრდილოეთი", "სამხრეთი"]
+            },
+            {
+                id: 17,
+                cat: "სპეციალური ნიშნები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "special_yellow_cone",
+                correct: "ყვითელი მკრთომალე რიტმი ნებისმიერი (ყველასგან განსხვავებული)",
+                options: [
+                    "ყვითელი მკრთომალე რიტმი ნებისმიერი (ყველასგან განსხვავებული)",
+                    "თეთრი იზოფაზური შუქი",
+                    "მწვანე Flash (2+1)",
+                    "მონაცვლეობით ყვითელი და ლურჯი"
+                ]
+            },
+            {
+                id: 18,
+                cat: "სპეციალური ნიშნები",
+                q: "რა სახის საფრთხეები აღინიშნება სურათზე გამოსახული ნავიგაციური ნიშნით?",
+                buoy: "special_yellow_sphere",
+                correct: "წყალქვეშა მწვანე / ოკეანის მონაცემთა მომპოვებელი ბუი (Ocean DATA Automatic system)",
+                options: [
+                    "წყალქვეშა მწვანე / ოკეანის მონაცემთა მომპოვებელი ბუი (Ocean DATA Automatic system)",
+                    "ახალი ჩაძირული საფრთხის ბუი (New danger mark)",
+                    "ძირითადი ფარვატერის მარცხნივ",
+                    "უმოკლესი, უსაფრთხო გასასვლელი"
+                ]
+            },
+            {
+                id: 19,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის საფრთხეები აღინიშნება სურათზე გამოსახული ნავიგაციური ნიშნით?",
+                buoy: "safe_water_pillar",
+                correct: "უმოკლესი, უსაფრთხო გასასვლელი",
+                options: [
+                    "უმოკლესი, უსაფრთხო გასასვლელი",
+                    "განცალკევებული საფრთხე",
+                    "ვრცელი ნავიგაციური საფრთხე",
+                    "ახალი ჩაძირული საფრთხე"
+                ]
+            },
+            {
+                id: 20,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის სანავიგაციო ნიშანია გამოსახული სურათზე?",
+                buoy: "preferred_channel_port",
+                correct: "ძირითადი ფარვატერის მარცხნივ",
+                options: [
+                    "ძირითადი ფარვატერის მარცხნივ",
+                    "ძირითადი ფარვატერის მარჯვნივ",
+                    "განცალკევებული საფრთხე",
+                    "უმოკლესი, უსაფრთხო გასასვლელი"
+                ]
+            },
+            {
+                id: 21,
+                cat: "სანავიგაციო ბუები",
+                q: "რა სახის საფრთხეები აღინიშნება სურათზე გამოსახული ნავიგაციური ნიშნით?",
+                buoy: "isolated_danger",
+                correct: "განცალკევებული საფრთხე",
+                options: [
+                    "განცალკევებული საფრთხე",
+                    "ვრცელი ნავიგაციური საფრთხე",
+                    "უმოკლესი, უსაფრთხო გასასვლელი",
+                    "ძირითადი ფარვატერის მარცხნივ"
+                ]
+            },
+            {
+                id: 22,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "wreck_pillar",
+                correct: "მონაცვლეობით ყვითელი და ლურჯი",
+                options: [
+                    "მონაცვლეობით ყვითელი და ლურჯი",
+                    "თეთრი შუქი ჯგუფური განათება Fl(2)",
+                    "ყვითელი მკრთომალე რიტმი ნებისმიერი",
+                    "მწვანე Flash (2+1)"
+                ]
+            },
+            {
+                id: 23,
+                cat: "კარდინალური ნიშნები",
+                q: "რა სახის საფრთხეები აღინიშნება სურათზე გამოსახული ნავიგაციური ნიშნით?",
+                buoy: "extensive_danger_2panel",
+                correct: "ვრცელი ნავიგაციური საფრთხე",
+                options: [
+                    "ვრცელი ნავიგაციური საფრთხე",
+                    "მცირე ზომის განცალკევებული ნავიგაციური საფრთხე",
+                    "უმოკლესი, უსაფრთხო გასასვლელი",
+                    "ძირითადი ფარვატერის მარცხნივ"
+                ]
+            },
+            {
+                id: 24,
+                cat: "კარდინალური ნიშნები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "ship_east",
+                correct: "3 გაქრობა ხშირი ან ძალიან ხშირი თეთრი ფერი",
+                options: [
+                    "3 გაქრობა ხშირი ან ძალიან ხშირი თეთრი ფერი",
+                    "9 გაქრობა ხშირი ან ძალიან ხშირი თეთრი შუქი",
+                    "თეთრი შუქი ჯგუფური განათება Fl(2)",
+                    "მონაცვლეობით ყვითელი და ლურჯი"
+                ]
+            },
+            {
+                id: 25,
+                cat: "კარდინალური ნიშნები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "ship_west",
+                correct: "9 გაქრობა ხშირი ან ძალიან ხშირი თეთრი შუქი",
+                options: [
+                    "9 გაქრობა ხშირი ან ძალიან ხშირი თეთრი შუქი",
+                    "3 გაქრობა ხშირი ან ძალიან ხშირი თეთრი ფერი",
+                    "თეთრი მკრთომალე light flash 10 second",
+                    "მწვანე Flash (2+1)"
+                ]
+            },
+            {
+                id: 26,
+                cat: "სანავიგაციო ბუები",
+                q: "აღნიშნეთ სურათზე გამოსახული ნავიგაციური ნიშნის მიერ გამოცემული შუქის მახასიათებლები:",
+                buoy: "isolated_danger",
+                correct: "თეთრი შუქი ჯგუფური განათება Fl(2)",
+                options: [
+                    "თეთრი შუქი ჯგუფური განათება Fl(2)",
+                    "მონაცვლეობით ყვითელი და ლურჯი",
+                    "3 გაქრობა ხშირი ან ძალიან ხშირი თეთრი ფერი",
+                    "შუქი წითელი — ნებისმიერი გარდა ჯგუფურისა"
+                ]
+            },
+
+            // --- #27 - #44: თხევადი ტვირთები და გემის გეომეტრია ---
+            {
+                id: 27,
+                cat: "თხევადი ტვირთები",
+                q: "რა მეთოდებით ხდება თხევადი ტვირთის გაზომვა გემზე?",
+                correct: "ღია, შეზღუდული, დახურული მეთოდებით",
+                options: [
+                    "ღია, შეზღუდული, დახურული მეთოდებით",
+                    "მხოლოდ ღია მეთოდით",
+                    "მხოლოდ ვიზუალური დაკვირვებით",
+                    "მხოლოდ წნევის საზომით"
+                ]
+            },
+            {
+                id: 28,
+                cat: "თხევადი ტვირთები",
+                q: "რა ეწოდება სატვირთო ტანკის ფსკერიდან ტვირთის ზედაპირამდე მანძილს?",
+                correct: "დონე",
+                options: ["დონე", "კამარა სიცარიელე", "ინტერფეისი", "წყალშიგი"]
+            },
+            {
+                id: 29,
+                cat: "თხევადი ტვირთები",
+                q: "რა ეწოდება სატვირთო ტანკის ზედა ათვლის წერტილიდან სითხის ზედაპირამდე ვერტიკალურ მანძილს?",
+                correct: "კამარა სიცარიელე",
+                options: ["კამარა სიცარიელე", "დონე", "ინტერფეისი", "ზედა ტანი"]
+            },
+            {
+                id: 30,
+                cat: "თხევადი ტვირთები",
+                q: "რა ეწოდება სატვირთო ტანკში ნავთობპროდუქტსა და წყლის გამყოფ ზედაპირს?",
+                correct: "ინტერფეისი",
+                options: ["ინტერფეისი", "კამარა სიცარიელე", "დონე", "წყალხაზი (Water line)"]
+            },
+            {
+                id: 31,
+                cat: "გემის სათავსოები",
+                q: "რა ეწოდება ნავთობმზიდ გემზე თხევადი ტვირთის შესანახ-ტრანსპორტირებისთვის განკუთვნილ სათავსოს?",
+                correct: "ტანკი",
+                options: ["ტანკი", "ტრიუმი", "ტვინდეკი", "ბაქანი; პლატფორმა"]
+            },
+            {
+                id: 32,
+                cat: "გემის სათავსოები",
+                q: "რა ეწოდება მშრალტვირთმზიდ გემზე ტვირთის შესანახ-ტრანსპორტირებისთვის განკუთვნილ სათავსოს?",
+                correct: "ტრიუმი",
+                options: ["ტრიუმი", "ტანკი", "შპანგოუტი", "ფლორი"]
+            },
+            {
+                id: 33,
+                cat: "ტანკის სიგნალიზაცია",
+                q: "როდის მოდის მოქმედებაში ტანკის შევსების, ე.წ. ზედა ზღვრის (High Level) შეტყობინების სიგნალიზაცია?",
+                correct: "95%-ზე (ხვრელის/შევსების ზედა ზღვრის სიგნალი)",
+                options: [
+                    "95%-ზე (ხვრელის/შევსების ზედა ზღვრის სიგნალი)",
+                    "98%-ზე (უკიდურესი ზედა ზღვრის სიგნალი)",
+                    "85%-ზე",
+                    "100%-ზე"
+                ]
+            },
+            {
+                id: 34,
+                cat: "ტანკის სიგნალიზაცია",
+                q: "როდის მოდის მოქმედებაში ტანკში ტვირთის გადმოღვრის, ე.წ. უკიდურესი ზედა ზღვრის (High-High Level) შეტყობინების სიგნალიზაცია?",
+                correct: "98%-ზე",
+                options: ["98%-ზე", "95%-ზე", "90%-ზე", "80%-ზე"]
+            },
+            {
+                id: 35,
+                cat: "თხევადი ტვირთები",
+                q: "რა შემთხვევაშია დაშვებული სატვირთო ტანკში/ცისტერნაში სითხის „ღია მეთოდით“ გაზომვა?",
+                correct: "თუ ტანკი ინერტიზირებულია, ტანკში არ არის აირები ან არ ახდენენ უარყოფით მოქმედებას ადამიანზე",
+                options: [
+                    "თუ ტანკი ინერტიზირებულია, ტანკში არ არის აირები ან არ ახდენენ უარყოფით მოქმედებას ადამიანზე",
+                    "თუ ტანკში არსებული სითხე ან აირები ახდენენ უარყოფით ზემოქმედებას ადამიანზე",
+                    "თუ ტანკში არსებული მავნე-საზარალო აირების მცირე ნაწილია",
+                    "მხოლოდ შტორმის დროს ღია ზღვაში"
+                ]
+            },
+            {
+                id: 36,
+                cat: "თხევადი ტვირთები",
+                q: "რა შემთხვევაშია დაშვებული სატვირთო ტანკში/ცისტერნაში სითხის „შეზღუდული მეთოდით“ გაზომვა?",
+                correct: "თუ ტანკში არსებული მავნე-საზარალო აირების მცირე ნაწილია",
+                options: [
+                    "თუ ტანკში არსებული მავნე-საზარალო აირების მცირე ნაწილია",
+                    "თუ ტანკში საერთოდ არ არის აირები",
+                    "თუ ტანკი სრულად ცარიელია",
+                    "თუ ტანკში წნევა ნულის ტოლია"
+                ]
+            },
+            {
+                id: 37,
+                cat: "თხევადი ტვირთები",
+                q: "რა შემთხვევაშია დაშვებული სატვირთო ტანკში/ცისტერნაში სითხის „დახურული მეთოდით“ გაზომვა?",
+                correct: "თუ ტანკში არსებული სითხე ან აირები ახდენენ უარყოფით ზემოქმედებას ადამიანზე",
+                options: [
+                    "თუ ტანკში არსებული სითხე ან აირები ახდენენ უარყოფით ზემოქმედებას ადამიანზე",
+                    "თუ ტანკი ინერტიზირებულია და აირები უვნებელია",
+                    "თუ ტანკში მხოლოდ სუფთა მტკნარი წყალია",
+                    "თუ სითხის ტემპერატურა 0°C-ზე დაბალია"
+                ]
+            },
+            {
+                id: 38,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება კილის გასწვრივ გემის უკიდურეს წინა და უკანა წერტილებს შორის მანძილს?",
+                correct: "LOA",
+                options: ["LOA", "წყალხაზი (Water line)", "სიგანე", "ცენტრალური ხაზი"]
+            },
+            {
+                id: 39,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება წყნარი წყლის ზედაპირისა და გემის კორპუსის შეხების ხაზს?",
+                correct: "წყალხაზი (Water line)",
+                options: ["წყალხაზი (Water line)", "წყალშიგი", "მშრალი ბორტი", "ცენტრალური ხაზი"]
+            },
+            {
+                id: 40,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება კორპუსის მარჯვენა და მარცხენა ბორტებზე სიმეტრიულად განლაგებულ უკიდურეს წერტილებს შორის მანძილს?",
+                correct: "სიგანე",
+                options: ["სიგანე", "LOA", "თეორიული სიმაღლე", "მიდელი"]
+            },
+            {
+                id: 41,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება ბორტის ვერტიკალურ მანძილს კილის წიბოდან მთავარი გემბანის ზედა წიბომდე?",
+                correct: "თეორიული სიმაღლე",
+                options: ["თეორიული სიმაღლე", "მშრალი ბორტი", "წყალშიგი", "ზედა ტანი"]
+            },
+            {
+                id: 42,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება ბორტის ვერტიკალურ მანძილს წყალხაზსა და მთავარი გემბანის ზედა წიბოს შორის?",
+                correct: "მშრალი ბორტი",
+                options: ["მშრალი ბორტი", "თეორიული სიმაღლე", "წყალშიგი", "ზედა ტანი"]
+            },
+            {
+                id: 43,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება გემის კილიდან მოქმედ წყალხაზამდე მანძილს?",
+                correct: "წყალშიგი",
+                options: ["წყალშიგი", "მშრალი ბორტი", "თეორიული სიმაღლე", "ზედა ტანი"]
+            },
+            {
+                id: 44,
+                cat: "გემის გეომეტრია",
+                q: "რა ეწოდება შვეულ მანძილს მოქმედი წყალხაზიდან გემის უმაღლეს წერტილამდე?",
+                correct: "ზედა ტანი",
+                options: ["ზედა ტანი", "მშრალი ბორტი", "თეორიული სიმაღლე", "წყალშიგი"]
+            },
+
+            // --- #45 - #64: სასიგნალო დროშები (ICS) ---
+            {
+                id: 45,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მიმდინარეობს საშიში ტვირთის დატვირთვა, გადმოტვირთვა ან გადატანა“?",
+                flagReveal: "BRAVO",
+                correct: "BRAVO (წითელი დროშა)",
+                options: ["BRAVO (წითელი დროშა)", "JULIET", "HOTEL", "ZULU"]
+            },
+            {
+                id: 46,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მესაჭიროება ლოცმანი“?",
+                flagReveal: "GOLF",
+                correct: "GOLF",
+                options: ["GOLF", "HOTEL", "KILO", "LIMA"]
+            },
+            {
+                id: 47,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „გემზე იმყოფება ლოცმანი“?",
+                flagReveal: "HOTEL",
+                correct: "HOTEL",
+                options: ["HOTEL", "GOLF", "OSCAR", "MIKE"]
+            },
+            {
+                id: 48,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „ადამიანი ბორტს მიღმა!“?",
+                flagReveal: "OSCAR",
+                correct: "OSCAR",
+                options: ["OSCAR", "ALFA", "BRAVO", "WHISKEY"]
+            },
+            {
+                id: 49,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მუშაობს მყვინთავი; გაიარეთ ფრთხილად და დაბალი სიჩქარით“?",
+                flagReveal: "ALFA",
+                correct: "ALFA",
+                options: ["ALFA", "ECHO", "DELTA", "UNIFORM"]
+            },
+            {
+                id: 50,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „ვცვლი კურსს მარჯვნივ“?",
+                flagReveal: "ECHO",
+                correct: "ECHO",
+                options: ["ECHO", "SIERRA", "CHARLIE", "NOVEMBER"]
+            },
+            {
+                id: 51,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მომერიდეთ, გემზე ხანძარია და გადააქვს ან იღვრება საშიში ტვირთი“?",
+                flagReveal: "JULIET",
+                correct: "JULIET",
+                options: ["JULIET", "BRAVO", "FOXTROT", "YANKEE"]
+            },
+            {
+                id: 52,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „ჩემი გემი გაჩერებულია და არ მოძრაობს წყლის მიმართ“?",
+                flagReveal: "MIKE",
+                correct: "MIKE",
+                options: ["MIKE", "LIMA", "KILO", "ZULU"]
+            },
+            {
+                id: 53,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „დაუყოვნებლივ გააჩერეთ თქვენი გემი“?",
+                flagReveal: "LIMA",
+                correct: "LIMA",
+                options: ["LIMA", "MIKE", "KILO", "GOLF"]
+            },
+            {
+                id: 54,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მსურს თქვენთან კავშირის დამყარება“?",
+                flagReveal: "KILO",
+                correct: "KILO",
+                options: ["KILO", "FOXTROT", "CHARLIE", "ZULU"]
+            },
+            {
+                id: 55,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მესაჭიროება ბუქსირი“?",
+                flagReveal: "ZULU",
+                correct: "ZULU",
+                options: ["ZULU", "GOLF", "WHISKEY", "YANKEE"]
+            },
+            {
+                id: 56,
+                cat: "სასიგნალო დროშები",
+                q: "რომელი სასიგნალო დროშა აღნიშნავს: „მესაჭიროება სამედიცინო დახმარება“?",
+                flagReveal: "WHISKEY",
+                correct: "WHISKEY (VISKI)",
+                options: ["WHISKEY (VISKI)", "OSCAR", "HOTEL", "ZULU"]
+            },
+            {
+                id: 57,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა SIERRA?",
+                flagShow: "SIERRA",
+                correct: "გემი მოძრაობს უკუსვლით",
+                options: [
+                    "გემი მოძრაობს უკუსვლით",
+                    "გაჩერებულია და არ აქვს სვლა",
+                    "მე მიმიღებს ღუზა",
+                    "თქვენ მიემართებით საფრთხისაკენ"
+                ]
+            },
+            {
+                id: 58,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა MIKE?",
+                flagShow: "MIKE",
+                correct: "გაჩერებულია და არ აქვს სვლა",
+                options: [
+                    "გაჩერებულია და არ აქვს სვლა",
+                    "გემი მოძრაობს უკუსვლით",
+                    "გემი უმართავია, დაამყარე კავშირი",
+                    "დამადასტურებელი (დიახ)"
+                ]
+            },
+            {
+                id: 59,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა YANKEE?",
+                flagShow: "YANKEE",
+                correct: "მე მიმიღებს ღუზა",
+                options: [
+                    "მე მიმიღებს ღუზა",
+                    "თქვენ მიემართებით საფრთხისაკენ",
+                    "ამარიდე თავი, ჩემს გემს უჭირს მართვა",
+                    "უარყოფითი (არა)"
+                ]
+            },
+            {
+                id: 60,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა UNIFORM?",
+                flagShow: "UNIFORM",
+                correct: "თქვენ მიემართებით საფრთხისაკენ",
+                options: [
+                    "თქვენ მიემართებით საფრთხისაკენ",
+                    "მე მიმიღებს ღუზა",
+                    "გემი მოძრაობს უკუსვლით",
+                    "დამადასტურებელი (დიახ)"
+                ]
+            },
+            {
+                id: 61,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა DELTA?",
+                flagShow: "DELTA",
+                correct: "ამარიდე თავი, ჩემს გემს უჭირს მართვა",
+                options: [
+                    "ამარიდე თავი, ჩემს გემს უჭირს მართვა",
+                    "გემი უმართავია, დაამყარე კავშირი",
+                    "მე მიმიღებს ღუზა",
+                    "უარყოფითი (არა)"
+                ]
+            },
+            {
+                id: 62,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა FOXTROT?",
+                flagShow: "FOXTROT",
+                correct: "გემი უმართავია, დაამყარე კავშირი",
+                options: [
+                    "გემი უმართავია, დაამყარე კავშირი",
+                    "ამარიდე თავი, ჩემს გემს უჭირს მართვა",
+                    "გაჩერებულია და არ აქვს სვლა",
+                    "თქვენ მიემართებით საფრთხისაკენ"
+                ]
+            },
+            {
+                id: 63,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა CHARLIE?",
+                flagShow: "CHARLIE",
+                correct: "დამადასტურებელი (დიახ)",
+                options: [
+                    "დამადასტურებელი (დიახ)",
+                    "უარყოფითი (არა)",
+                    "მე მიმიღებს ღუზა",
+                    "გემი მოძრაობს უკუსვლით"
+                ]
+            },
+            {
+                id: 64,
+                cat: "სასიგნალო დროშები",
+                q: "რას აღნიშნავს სასიგნალო დროშა NOVEMBER?",
+                flagShow: "NOVEMBER",
+                correct: "უარყოფითი (არა)",
+                options: [
+                    "უარყოფითი (არა)",
+                    "დამადასტურებელი (დიახ)",
+                    "თქვენ მიემართებით საფრთხისაკენ",
+                    "გაჩერებულია და არ აქვს სვლა"
+                ]
+            },
+
+            // --- #65 - #67: მორზეს კოდი ---
+            {
+                id: 65,
+                cat: "მორზეს კოდი",
+                q: "რას აღნიშნავს სურათზე გამოსახული მორზეს კოდი სიგნალთა საერთაშორისო კოდექსის მიხედვით?",
+                morse: "dash3",
+                correct: "ადამიანი ბორტს მიღმა (O: — — —)",
+                options: [
+                    "ადამიანი ბორტს მიღმა (O: — — —)",
+                    "გემი მოძრაობს უკუსვლით (S: • • •)",
+                    "მესაჭიროება ლოცმანი",
+                    "დაუყოვნებლივ გააჩერეთ გემი"
+                ]
+            },
+            {
+                id: 66,
+                cat: "მორზეს კოდი",
+                q: "რას აღნიშნავს სურათზე გამოსახული მორზეს კოდი სიგნალთა საერთაშორისო კოდექსის მიხედვით?",
+                morse: "dot3",
+                correct: "გემი მოძრაობს უკუსვლით (S: • • •)",
+                options: [
+                    "გემი მოძრაობს უკუსვლით (S: • • •)",
+                    "ადამიანი ბორტს მიღმა (O: — — —)",
+                    "მესაჭიროება ბუქსირი",
+                    "გემზე იმყოფება ლოცმანი"
+                ]
+            },
+            {
+                id: 67,
+                cat: "მორზეს კოდი",
+                q: "მოცემული მორზეს კოდის კომბინაციიდან, რომელი გამოსახავს ავარიულ სიგნალს „SOS“ (ასოები ერთმანეთისგან გამოყოფილია ‘▯’ სიმბოლოთი)?",
+                correct: "(A)  • • •  ▯  — — —  ▯  • • •",
+                options: [
+                    "(A)  • • •  ▯  — — —  ▯  • • •",
+                    "(B)  — — —  ▯  • • •  ▯  — — —",
+                    "(C)  — —  ▯  • •  ▯  — —",
+                    "(D)  • •  ▯  — —  ▯  • •"
+                ]
+            },
+
+            // --- #68 - #90: გემის კონსტრუქცია და დამცავი საშუალებები (PPE) ---
+            {
+                id: 68,
+                cat: "გემის კონსტრუქცია",
+                q: "გემის კონსტრუქციის რომელი კომპონენტია: „წყალგაუმტარი ღრუ სხეული, რომელიც წარმოადგენს გემის ძირითად ნაწილს და უზრუნველყოფს სიმტკიცეს და ჩაუძირაობას“?",
+                correct: "კორპუსი",
+                options: ["კორპუსი", "მთავარი გემბანი", "კილი", "რანგოუტი"]
+            },
+            {
+                id: 69,
+                cat: "გემის კონსტრუქცია",
+                q: "გემის კონსტრუქციის რომელი კომპონენტია: „გემის კორპუსის ერთიანი უწყვეტი ჰორიზონტალური საფარი, რომელიც იმყოფება გარემოს და ამინდის ზემოქმედების ქვეშ და უწყვეტად ფარავს კორპუსს ცხვირიდან კიჩომდე“?",
+                correct: "მთავარი გემბანი",
+                options: ["მთავარი გემბანი", "ბაქანი; პლატფორმა", "ტვინდეკი", "კორპუსი"]
+            },
+            {
+                id: 70,
+                cat: "გემის კონსტრუქცია",
+                q: "გემის კონსტრუქციის რომელი კომპონენტია: „დიამეტრალურ სიბრტყეში, გემის სრულ სიგრძეზე განლაგებული, გასწვრივი ფსკერქვეშა განიერი კოჭი (ძელი), რომელზეც აწყობილია გემის მთელი კარკასი“?",
+                correct: "კილი",
+                options: ["კილი", "შპანგოუტი", "ბიმსი", "ფლორი"]
+            },
+            {
+                id: 71,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება ისეთ გემბანს, რომელიც სრულად არ ფარავს კორპუსს და წვდება გემის სიგრძისა და სიგანის მხოლოდ გარკვეულ ნაწილს?",
+                correct: "ბაქანი; პლატფორმა",
+                options: ["ბაქანი; პლატფორმა", "მთავარი გემბანი", "ტვინდეკი", "მიდელი"]
+            },
+            {
+                id: 72,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემის წინა მრუდხაზოვან (კლაკნილი ფორმის) ნაწილს?",
+                correct: "გემის ცხვირი",
+                options: ["გემის ცხვირი", "კიჩო", "მიდელი", "კილი"]
+            },
+            {
+                id: 73,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემის უკანა მრუდხაზოვან (კლაკნილი ფორმის) უბანს?",
+                correct: "კიჩო",
+                options: ["კიჩო", "გემის ცხვირი", "მიდელი", "ტვინდეკი"]
+            },
+            {
+                id: 74,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემის შუა უბანს?",
+                correct: "მიდელი",
+                options: ["მიდელი", "კიჩო", "გემის ცხვირი", "ცენტრალური ხაზი"]
+            },
+            {
+                id: 75,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება უხილავ გრძივ ხაზს, რომელიც გადის გემის სიგრძეზე და აერთებს კიჩოს და ცხვირის შუა წერტილებს?",
+                correct: "ცენტრალური ხაზი",
+                options: ["ცენტრალური ხაზი", "წყალხაზი (Water line)", "კილი", "მიდელი"]
+            },
+            {
+                id: 76,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება კილის იმ სახეობას, რომელიც წარმოადგენს კორპუსის გარსაფენის ფსკერისეულ ცენტრალურ სარტყელს? მას დიამეტრალურ სიბრტყეში, გემის მთელ სიგრძეზე, ამაგრებს გასწვრივი განიერი ცენტრალური კოჭი (ძელი) (ინგლ: Center Girder)",
+                correct: "ბრტყელი კილი",
+                options: ["ბრტყელი კილი", "კოლოფა კილი", "ძელური კილი", "ფლორი"]
+            },
+            {
+                id: 77,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება კილის იმ სახეობას, რომელიც შედგება დიამეტრალურ სიბრტყეში, ერთმანეთზე ოთხკუთხედის ფორმით შედუღებული ფოლადის გრძივი სარტყელებისაგან?",
+                correct: "კოლოფა კილი",
+                options: ["კოლოფა კილი", "ბრტყელი კილი", "ძელური კილი", "კარლინგსი"]
+            },
+            {
+                id: 78,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება კილის იმ სახეობას, რომელშიც ფოლადის გრძივი კოჭა გამოსულია გემის ფსკერქვეშ, ცენტრის ხაზის გასწვრივ?",
+                correct: "ძელური კილი",
+                options: ["ძელური კილი", "ბრტყელი კილი", "კოლოფა კილი", "სტრინგერი"]
+            },
+            {
+                id: 79,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება კორპუსის ანაკრეფში, ერთმანეთისგან გარკვეული მანძილით დაშორებულ გრძივ ელემენტს?",
+                correct: "სტრინგერი",
+                options: ["სტრინგერი", "შპანგოუტი", "ფლორი", "ბიმსი"]
+            },
+            {
+                id: 80,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემბანის ფენილის მთავარ გემბანქვეშა განივ საყრდენ ძელს?",
+                correct: "ბიმსი",
+                options: ["ბიმსი", "კარლინგსი", "ფლორი", "შპანგოუტი"]
+            },
+            {
+                id: 81,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემბანის ფენილის მთავარ გემბანქვეშა გრძივ საყრდენ ძელს?",
+                correct: "კარლინგსი",
+                options: ["კარლინგსი", "ბიმსი", "ფლორი", "სტრინგერი"]
+            },
+            {
+                id: 82,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება კორპუსის ფსკერისეულ უბანში, კონსტრუქციული ნაწილების ერთმანეთთან დამაკავშირებელ, კილის მართობულად ცენტრიდან ბორტებისკენ გამავალ განივ ძელს?",
+                correct: "ფლორი",
+                options: ["ფლორი", "ბიმსი", "კარლინგსი", "კილი"]
+            },
+            {
+                id: 83,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება გემის კორპუსზე განლაგებულ ვერტიკალურ მრუდხაზოვან განივი კოჭს (ძელს), რომელიც გარკვეული ინტერვალებით თანმიმდევრულად მიჰყვება ორთავე ბორტს?",
+                correct: "შპანგოუტი",
+                options: ["შპანგოუტი", "სტრინგერი", "ფლორი", "ბიმსი"]
+            },
+            {
+                id: 84,
+                cat: "გემის კონსტრუქცია",
+                q: "რა ეწოდება სივრცეს გემის კორპუსის შიგნით ორ გემბანს შორის ან გემბანსა და ბაქანს შორის?",
+                correct: "ტვინდეკი",
+                options: ["ტვინდეკი", "ტრიუმი", "ტანკი", "მიდელი"]
+            },
+            {
+                id: 85,
+                cat: "გემის აღჭურვილობა",
+                q: "რა ეწოდება გემის მყარ კონსტრუქციათა ერთობლიობას, რომლებიც განკუთვნილია იალქნების დასამაგრებლად, სატვირთო ოპერაციების ჩასატარებლად, ანტენების, სასიგნალო და რადიო მოწყობილობების დასამონტაჟებლად და ა.შ.?",
+                correct: "რანგოუტი",
+                options: ["რანგოუტი", "ტაკელაჟი", "ჭოჭონაქი", "კორპუსი"]
+            },
+            {
+                id: 86,
+                cat: "გემის აღჭურვილობა",
+                q: "რა ეწოდება გემზე გვარლებისა ან ჯაჭვებისაგან დამზადებული დრეკადი გემსართავების ერთობლიობას?",
+                correct: "ტაკელაჟი",
+                options: ["ტაკელაჟი", "რანგოუტი", "ჭოჭონაქი", "კარლინგსი"]
+            },
+            {
+                id: 87,
+                cat: "გემის აღჭურვილობა",
+                q: "რა ეწოდება სიმძიმეთა ასაწევ მოწყობილობას, რომელიც შედგება ფირფიტებით გადატიხრული ორი ან რამდენიმე ღარიანი გორგოლაჭისგან, სადაც გადის თოკი?",
+                correct: "ჭოჭონაქი",
+                options: ["ჭოჭონაქი", "ტაკელაჟი", "რანგოუტი", "შპანგოუტი"]
+            },
+            {
+                id: 88,
+                cat: "უსაფრთხოება / PPE",
+                q: "რა სახის დამცავი სათვალეა განკუთვნილი ისეთი სამუშაოებისთვის, რომლებიც წარმოქმნიან მაღალი და საშუალო სიჩქარით ასხლეტილ საშუალოზე დიდი ზომის ნაწილაკებს?",
+                correct: "დახურული სათვალე ვენტილაციით",
+                options: [
+                    "დახურული სათვალე ვენტილაციით",
+                    "დახურული სათვალე არაპირდაპირი ვენტილაციით",
+                    "დახურული სათვალე",
+                    "ღია ტიპის დეკორატიული სათვალე"
+                ]
+            },
+            {
+                id: 89,
+                cat: "უსაფრთხოება / PPE",
+                q: "რა სახის დამცავი სათვალე გამოიყენება ისეთ აირებთან ან ორთქლთან კონტაქტისას, რომლებიც შეიცავენ ხედვის ორგანოზე მავნე ან საზიანო ზემოქმედების საფრთხეს?",
+                correct: "დახურული სათვალე არაპირდაპირი ვენტილაციით",
+                options: [
+                    "დახურული სათვალე არაპირდაპირი ვენტილაციით",
+                    "დახურული სათვალე ვენტილაციით",
+                    "დახურული სათვალე",
+                    "მზისგან დამცავი სათვალე"
+                ]
+            },
+            {
+                id: 90,
+                cat: "უსაფრთხოება / PPE",
+                q: "რა სახის დამცავი სათვალე უზრუნველყოფს თვალების მაქსიმალურ დაცვას მტვრისგან, ორთქლისგან, შხეფების, აეროზოლისა და სხვადასხვა წარმოშობის უმცირესი ნაწილაკებისგან?",
+                correct: "დახურული სათვალე",
+                options: [
+                    "დახურული სათვალე",
+                    "დახურული სათვალე ვენტილაციით",
+                    "დახურული სათვალე არაპირდაპირი ვენტილაციით",
+                    "ღია სათვალე გვერდითი ფარების გარეშე"
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // 3. QUIZ ENGINE (30 RANDOM QUESTIONS PER SESSION, 0.5 PTS EACH = 15.0 MAX)
+        // =========================================================================
+        const POINTS_PER_QUESTION = 0.5;
+        const QUESTIONS_PER_SESSION = 30;
+        const georgianLetters = ["ა", "ბ", "გ", "დ"];
+
+        let activeQuestions = [];
+        let lastSessionIds = new Set();
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function drawRandomQuestions(count) {
+            const freshPool = fullExamBank.filter(item => !lastSessionIds.has(item.id));
+            let selected = [];
+
+            if (freshPool.length >= count) {
+                selected = shuffleArray(freshPool).slice(0, count);
+            } else {
+                const prevPool = fullExamBank.filter(item => lastSessionIds.has(item.id));
+                selected = shuffleArray([
+                    ...shuffleArray(freshPool),
+                    ...shuffleArray(prevPool).slice(0, count - freshPool.length)
+                ]);
+            }
+
+            lastSessionIds = new Set(selected.map(q => q.id));
+            return selected;
+        }
+
+        function prepareSessionQuestions(rawList) {
+            return rawList.map((item, idx) => ({
+                ...item,
+                uid: `ticket-${item.id}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                shuffledOptions: shuffleArray(item.options),
+                selectedOption: null,
+                isCorrect: null
+            }));
+        }
+
+        function startNewQuiz() {
+            document.getElementById("retry-mode-banner").classList.add("hidden");
+            const drawn = drawRandomQuestions(QUESTIONS_PER_SESSION);
+            activeQuestions = prepareSessionQuestions(drawn);
+            renderQuiz();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function retryWrongAnswers() {
+            const wrongItems = activeQuestions.filter(q => q.isCorrect === false);
+            if (wrongItems.length === 0) return;
+
+            document.getElementById("retry-mode-banner").classList.remove("hidden");
+            activeQuestions = prepareSessionQuestions(shuffleArray(wrongItems));
+            renderQuiz();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function renderQuiz() {
+            const container = document.getElementById("quiz-container");
+            container.innerHTML = "";
+
+            activeQuestions.forEach((q, displayIdx) => {
+                const isAnswered = q.selectedOption !== null;
+                const card = document.createElement("div");
+                card.id = `card-${q.uid}`;
+
+                let borderClass = "border-slate-800";
+                if (q.isCorrect === true) borderClass = "border-[#16a34a]";
+                if (q.isCorrect === false) borderClass = "border-[#dc2626]";
+
+                card.className = `rounded-2xl bg-slate-900/95 border ${borderClass} p-5 sm:p-6 shadow-xl animate-fade-in`;
+
+                // Build visual illustration block if question has buoy, flag, or morse
+                let visualHTML = "";
+                if (q.buoy) {
+                    visualHTML = `
+                        <div class="my-4 flex justify-center">
+                            ${getBuoySVG(q.buoy)}
+                        </div>
+                    `;
+                } else if (q.flagShow) {
+                    visualHTML = `
+                        <div class="my-4 flex justify-center">
+                            ${getFlagSVG(q.flagShow)}
+                        </div>
+                    `;
+                } else if (q.morse) {
+                    visualHTML = `
+                        <div class="my-4 flex justify-center">
+                            ${getMorseSVG(q.morse)}
+                        </div>
+                    `;
+                }
+
+                // Reveal flag graphic after answering #45-#56
+                let postAnswerVisualHTML = "";
+                if (isAnswered && q.flagReveal) {
+                    postAnswerVisualHTML = `
+                        <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-center gap-4 animate-fade-in">
+                            ${getFlagSVG(q.flagReveal)}
+                        </div>
+                    `;
+                }
+
+                const optionsHTML = q.shuffledOptions
+                    .map((optText, optIdx) => {
+                        const letter = georgianLetters[optIdx];
+                        const isThisCorrect = optText === q.correct;
+                        const isThisChosen = optText === q.selectedOption;
+
+                        let btnClasses = "bg-slate-800/80 hover:bg-slate-800 border-slate-700 text-slate-100";
+                        let badgeClasses = "bg-slate-700 group-hover:bg-sky-500/20 group-hover:text-sky-300 border-slate-600 text-slate-300";
+                        let iconChar = "";
+
+                        if (isAnswered) {
+                            if (isThisCorrect) {
+                                btnClasses = "bg-[#16a34a] border-[#16a34a] text-white font-semibold shadow-md";
+                                badgeClasses = "bg-white border-white text-[#16a34a]";
+                                iconChar = "✓";
+                            } else if (isThisChosen && !isThisCorrect) {
+                                btnClasses = "bg-[#dc2626] border-[#dc2626] text-white font-semibold";
+                                badgeClasses = "bg-white border-white text-[#dc2626]";
+                                iconChar = "✕";
+                            } else {
+                                btnClasses = "bg-slate-800/35 border-slate-800 text-slate-400 opacity-50";
+                                badgeClasses = "bg-slate-800 border-slate-700 text-slate-500";
+                            }
+                        }
+
+                        return `
+                            <button
+                                type="button"
+                                ${isAnswered ? "disabled" : ""}
+                                onclick="handleSelect('${q.uid}', ${optIdx})"
+                                class="option-btn w-full text-left p-3.5 sm:p-4 rounded-xl border ${btnClasses} flex items-center gap-3.5 group"
+                            >
+                                <span class="shrink-0 w-7 h-7 rounded-lg border ${badgeClasses} flex items-center justify-center text-xs sm:text-sm font-bold transition-colors">
+                                    ${letter}
+                                </span>
+                                <span class="text-sm sm:text-base leading-snug flex-1">${optText}</span>
+                                <span class="shrink-0 w-6 h-6 flex items-center justify-center font-bold text-base">${iconChar}</span>
+                            </button>
+                        `;
+                    })
+                    .join("");
+
+                let statusBadge = `<span class="text-xs font-semibold text-slate-400">0.5 ქულა</span>`;
+                if (q.isCorrect === true) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-md bg-[#16a34a]/20 border border-[#16a34a]/40 text-emerald-400 text-xs font-bold">+0.5 ქულა ✓</span>`;
+                } else if (q.isCorrect === false) {
+                    statusBadge = `<span class="px-2 py-0.5 rounded-md bg-[#dc2626]/20 border border-[#dc2626]/40 text-rose-400 text-xs font-bold">0 ქულა ✕</span>`;
+                }
+
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold">
+                                კითხვა #${displayIdx + 1} <span class="opacity-65 font-normal">(ბილეთი №${q.id})</span>
+                            </span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700/80 text-slate-300 text-[11px] font-medium">
+                                ${q.cat}
+                            </span>
+                        </div>
+                        ${statusBadge}
+                    </div>
+
+                    <h3 class="text-base sm:text-lg font-semibold text-white leading-relaxed">
+                        ${q.q}
+                    </h3>
+
+                    ${visualHTML}
+
+                    <div class="mt-4 space-y-2.5">
+                        ${optionsHTML}
+                    </div>
+
+                    ${postAnswerVisualHTML}
+                `;
+
+                container.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        function handleSelect(uid, optIdx) {
+            const q = activeQuestions.find(item => item.uid === uid);
+            if (!q || q.selectedOption !== null) return;
+
+            const chosenText = q.shuffledOptions[optIdx];
+            q.selectedOption = chosenText;
+            q.isCorrect = chosenText === q.correct;
+
+            renderQuiz();
+
+            const allAnswered = activeQuestions.every(item => item.selectedOption !== null);
+            if (allAnswered) {
+                showSummary();
+            }
+        }
+
+        function updateStats() {
+            const total = activeQuestions.length;
+            const correct = activeQuestions.filter(q => q.isCorrect === true).length;
+            const wrong = activeQuestions.filter(q => q.isCorrect === false).length;
+            const answered = correct + wrong;
+            const pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+
+            const earnedPoints = (correct * POINTS_PER_QUESTION).toFixed(1);
+            const maxPoints = (total * POINTS_PER_QUESTION).toFixed(1);
+
+            document.getElementById("bank-size").textContent = fullExamBank.length;
+            document.getElementById("session-size").textContent = total;
+            document.getElementById("score-points").textContent = earnedPoints;
+            document.getElementById("max-points").textContent = maxPoints;
+            document.getElementById("correct-count").textContent = correct;
+            document.getElementById("wrong-count").textContent = wrong;
+            document.getElementById("progress-label").textContent = `ნაპასუხებია: ${answered} / ${total} (${pct}%)`;
+            document.getElementById("progress-bar").style.width = `${pct}%`;
+
+            const retryBtn = document.getElementById("retry-wrong-btn");
+            const wrongBtnCount = document.getElementById("wrong-btn-count");
+            if (wrong > 0) {
+                retryBtn.classList.remove("hidden");
+                wrongBtnCount.textContent = wrong;
+            } else {
+                retryBtn.classList.add("hidden");
+            }
+
+            if (answered < total) {
+                document.getElementById("summary-card").classList.add("hidden");
+            }
+        }
+
+        function showSummary() {
+            const total = activeQuestions.length;
+            const correct = activeQuestions.filter(q => q.isCorrect === true).length;
+            const wrong = activeQuestions.filter(q => q.isCorrect === false).length;
+            const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+            const earnedPoints = (correct * POINTS_PER_QUESTION).toFixed(1);
+            const maxPoints = (total * POINTS_PER_QUESTION).toFixed(1);
+
+            document.getElementById("final-points").textContent = earnedPoints;
+            document.getElementById("final-max-points").textContent = maxPoints;
+            document.getElementById("final-correct").textContent = correct;
+            document.getElementById("final-total").textContent = total;
+            document.getElementById("final-percent").textContent = `${pct}%`;
+
+            const summaryRetryBtn = document.getElementById("summary-retry-btn");
+            if (wrong > 0) {
+                summaryRetryBtn.classList.remove("hidden");
+            } else {
+                summaryRetryBtn.classList.add("hidden");
+            }
+
+            const summaryCard = document.getElementById("summary-card");
+            summaryCard.classList.remove("hidden");
+            setTimeout(() => {
+                summaryCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 250);
+        }
+
+        window.onload = startNewQuiz;
+    </script>
+</body>
+</html>
